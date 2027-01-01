@@ -434,7 +434,7 @@ actions.csvAtt = async () => {
 };
 
 // ───────── o'quvchi / ota-ona kabineti ─────────
-async function portalView(codeParam) {
+async function portalView(codeParam, sec) {
   const saved = (() => { try { return localStorage.getItem('mg_code') || ''; } catch { return ''; } })();
   const code = (codeParam || saved || '').trim().toUpperCase();
   const form = (msg = '') => `<div class="wrap page"><div class="intro" style="max-width:440px"><div class="panel"><h1 class="ptitle" style="font-size:28px">Shaxsiy kabinet</h1>
@@ -450,17 +450,54 @@ async function portalView(codeParam) {
   const att = (r.attendance || []).slice().sort((a, b) => b.day.localeCompare(a.day)), st = L.attStats(att.slice(0, 30));
   const bal = L.monthBalance(s, g, pays, now), debt = L.totalDebt(s, g, pays, now), months = L.monthsBetween(L.monthOf(s.joined), now).reverse().slice(0, 12);
   const cancelled = new Set((r.lessons || []).filter(l => l.cancelled).map(l => l.day));
-  root().innerHTML = `<div class="wrap page"><div class="row between wrapx ph"><div><h1 class="ptitle">${esc(s.name)} ${L.isFrozen(s) ? badge('Muzlatilgan', 'draft') : ''}</h1><p class="muted">${g ? esc(g.name) + ' · ' + dayNames(g.days) + (g.time ? ' · ' + esc(g.time) : '') : 'Guruhsiz'}</p></div><button class="btn sm" data-act="portalOut">Chiqish</button></div>
-    <div class="stats"><div class="stat ${bal.left ? 'warn' : ''}"><span>${monthLabel(now)} to'lov</span><b>${bal.status === 'paid' ? "To'langan ✓" : money(bal.left)}</b><small>${bal.status === 'paid' ? '' : `to'lash kerak${g ? ` · muddat: har oyning ${g.pay_day}-kuni` : ''}`}</small></div>
-      <div class="stat ${debt ? 'warn' : ''}"><span>Jami qarz</span><b>${money(debt)}</b></div>
-      <div class="stat"><span>Davomat (oxirgi 30 dars)</span><b>${st.pct === null ? '—' : st.pct + '%'}</b><small>${st.p + st.l} keldi · ${st.a} kelmadi · ${st.e} sababli</small></div></div>
-    <h2 class="h2 mt">Oylar bo'yicha to'lov</h2>
-    <div class="tablewrap"><table><thead><tr><th>Oy</th><th class="r">Kerak</th><th class="r">To'langan</th><th class="r">Qolgan</th><th>Holat</th></tr></thead><tbody>
-    ${months.map(m => { const b = L.monthBalance(s, g, pays, m); return `<tr><td>${monthLabel(m)}</td><td class="r">${money(b.due)}</td><td class="r">${money(b.paid)}</td><td class="r ${b.left ? 'bad-t' : ''}">${b.left ? money(b.left) : '—'}</td><td>${payBadge(b.status)}</td></tr>`; }).join('')}</tbody></table></div>
-    <h2 class="h2 mt">Oxirgi davomat</h2>
-    <div class="chips">${att.slice(0, 40).map(a => `<span class="dot st-${a.status}" title="${L.STATUS[a.status]}">${fmtDate(a.day).slice(0, 5)} ${MARK[a.status]} ${L.STATUS[a.status]}${a.hw === 'n' ? ' · vazifa ✗' : a.hw === 'y' ? ' · vazifa ✓' : ''}${a.beh === 'b' ? ' · tartib yomon' : ''}</span>`).join('') || '<span class="muted">Hali belgilanmagan.</span>'}</div>
-    ${cancelled.size ? `<p class="muted sm mt">Bekor qilingan darslar: ${[...cancelled].sort().reverse().slice(0, 6).map(fmtDate).join(', ')}</p>` : ''}
-    <p class="muted sm mt">Savollar bo'lsa: ${esc(CONFIG.teacher)} · ${esc(CONFIG.telegram)} · ${esc(CONFIG.phone)}</p></div>`;
+  const tgUrl = 'https://t.me/' + String(CONFIG.telegram || '').replace(/^@/, ''), ph = digits(CONFIG.phone);
+  // keyingi dars: bugundan boshlab 21 kun ichida, bekor qilinmagan birinchi dars kuni
+  const td = L.today(), upcoming = g ? L.lessonDays(g, td, L.ymd(new Date(L.parseYmd(td).getTime() + 35 * 864e5))) : [];
+  const lessonInfo = new Map((r.lessons || []).map(l => [l.day, l]));
+  const nextLesson = upcoming.find(d => !cancelled.has(d));
+  const rel = d => { const n = Math.round((L.parseYmd(d) - L.parseYmd(td)) / 864e5); return n === 0 ? 'Bugun' : n === 1 ? 'Ertaga' : `${n} kundan keyin`; };
+  const back = `<a class="btn sm" href="#/me/${code}">← Orqaga</a>`;
+  const top = `<div class="row between wrapx ph"><div><h1 class="ptitle" style="font-size:28px">${esc(s.name)} ${L.isFrozen(s) ? badge('Muzlatilgan', 'draft') : ''}</h1><p class="muted">${g ? esc(g.name) : 'Guruhsiz'}</p></div><button class="btn sm" data-act="portalOut">Chiqish</button></div>`;
+  if (sec === 'pay') {
+    root().innerHTML = `<div class="wrap page">${back}${top}
+      <div class="stats"><div class="stat ${bal.left ? 'warn' : ''}"><span>${monthLabel(now)} to'lov</span><b>${bal.status === 'paid' ? "To'langan ✓" : money(bal.left)}</b><small>${bal.status === 'paid' ? '' : `to'lash kerak${g ? ` · muddat: har oyning ${g.pay_day}-kuni` : ''}`}</small></div>
+        <div class="stat ${debt ? 'warn' : ''}"><span>Jami qarz</span><b>${money(debt)}</b></div></div>
+      <h2 class="h2 mt">Oylar bo'yicha to'lov</h2>
+      <div class="tablewrap"><table><thead><tr><th>Oy</th><th class="r">Kerak</th><th class="r">To'langan</th><th class="r">Qolgan</th><th>Holat</th></tr></thead><tbody>
+      ${months.map(m => { const b = L.monthBalance(s, g, pays, m); return `<tr><td>${monthLabel(m)}</td><td class="r">${money(b.due)}</td><td class="r">${money(b.paid)}</td><td class="r ${b.left ? 'bad-t' : ''}">${b.left ? money(b.left) : '—'}</td><td>${payBadge(b.status)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    return;
+  }
+  if (sec === 'att') {
+    root().innerHTML = `<div class="wrap page">${back}${top}
+      <div class="stats"><div class="stat"><span>Davomat (oxirgi 30 dars)</span><b>${st.pct === null ? '—' : st.pct + '%'}</b><small>${st.p + st.l} keldi · ${st.a} kelmadi · ${st.e} sababli</small></div></div>
+      <h2 class="h2 mt">Oxirgi davomat</h2>
+      <div class="chips">${att.slice(0, 40).map(a => `<span class="dot st-${a.status}" title="${L.STATUS[a.status]}">${fmtDate(a.day).slice(0, 5)} ${MARK[a.status]} ${L.STATUS[a.status]}${a.hw === 'n' ? ' · vazifa ✗' : a.hw === 'y' ? ' · vazifa ✓' : ''}${a.beh === 'b' ? ' · tartib yomon' : ''}</span>`).join('') || '<span class="muted">Hali belgilanmagan.</span>'}</div>
+      ${cancelled.size ? `<p class="muted sm mt">Bekor qilingan darslar: ${[...cancelled].sort().reverse().slice(0, 6).map(fmtDate).join(', ')}</p>` : ''}</div>`;
+    return;
+  }
+  if (sec === 'sched') {
+    root().innerHTML = `<div class="wrap page">${back}${top}
+      <p class="muted">${g ? `${dayNames(g.days)}${g.time ? ' · soat ' + esc(g.time) : ''}` : 'Guruh belgilanmagan.'}</p>
+      <h2 class="h2 mt">Yaqin darslar</h2>
+      ${upcoming.length ? upcoming.slice(0, 12).map(d => { const c = cancelled.has(d), topic = lessonInfo.get(d)?.topic; return `<div class="lrow"><div><b>${L.WD[L.parseYmd(d).getDay()]}, ${fmtDate(d)}</b><div class="muted sm">${rel(d)}${g?.time ? ' · ' + esc(g.time) : ''}${topic ? ' · ' + esc(topic) : ''}</div></div>${c ? badge('Bekor qilindi', 'bad') : ''}</div>`; }).join('') : '<div class="empty">Yaqin darslar topilmadi.</div>'}</div>`;
+    return;
+  }
+  if (sec === 'contact') {
+    root().innerHTML = `<div class="wrap page">${back}${top}
+      <div class="panel" style="max-width:520px"><h2 class="h2">O'qituvchi bilan bog'lanish</h2><p class="muted">${esc(CONFIG.teacher)}</p>
+        <div class="ctas" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:12px"><a class="btn primary" href="${esc(tgUrl)}" target="_blank" rel="noopener">${icon('send', 16)} Telegram ${esc(CONFIG.telegram)}</a>
+        ${ph ? `<a class="btn" href="tel:${esc(ph)}">${icon('phone', 16)} ${esc(CONFIG.phone)}</a>` : ''}</div></div></div>`;
+    return;
+  }
+  const tile = (h, ic, t, sub, cls = '') => `<a class="ptile ${cls}" href="#/me/${code}/${h}"><span class="pic">${icon(ic, 22)}</span><b>${t}</b><small>${sub}</small></a>`;
+  root().innerHTML = `<div class="wrap page" style="max-width:640px"><div class="phero"><div class="row between"><span class="muted">Assalomu alaykum,</span><button class="btn sm" data-act="portalOut">Chiqish</button></div>
+      <h1 class="ptitle" style="font-size:28px;margin:4px 0 2px">${esc(s.name)} ${L.isFrozen(s) ? badge('Muzlatilgan', 'draft') : ''}</h1>
+      <p class="muted">${g ? esc(g.name) : 'Guruhsiz'}</p>
+      <div class="pnext">${nextLesson ? `<span>Keyingi dars</span><b>${rel(nextLesson)}</b><small>${L.WD[L.parseYmd(nextLesson).getDay()]}, ${fmtDate(nextLesson)}${g?.time ? ' · ' + esc(g.time) : ''}</small>` : `<span>Keyingi dars</span><b>—</b><small>${g ? 'Yaqin dars topilmadi' : 'Guruh belgilanmagan'}</small>`}</div></div>
+    <div class="ptiles">${tile('pay', 'money', "To'lov", bal.status === 'paid' && !debt ? "Hammasi to'langan" : debt ? 'Qarz bor' : bal.status === 'none' ? '—' : `${monthLabel(now)}`, debt ? 'warn' : '')}
+      ${tile('att', 'check', 'Davomat', st.pct === null ? 'Hali belgilanmagan' : `${st.pct}% qatnashgan`)}
+      ${tile('sched', 'clock', 'Dars jadvali', g ? dayNames(g.days) : '—')}
+      ${tile('contact', 'phone', "Bog'lanish", esc(CONFIG.telegram))}</div></div>`;
 }
 actions.portalGo = () => { const c = $('#mcCode').value.trim().toUpperCase(); if (!c) { $('#mcErr').textContent = 'Kodni kiriting'; return; } go('#/me/' + c); render(); };
 actions.portalOut = () => { try { localStorage.removeItem('mg_code'); } catch { /* ixtiyoriy */ } go('#/me'); render(); };
@@ -665,7 +702,7 @@ actions.anSend = async el => {
 
 // ───────── router ─────────
 const ROUTES = [[/^\/?$/, dashboard], [/^\/groups$/, groupsView], [/^\/groups\/([^/]+)$/, groupView], [/^\/students$/, studentsView], [/^\/students\/([^/]+)$/, studentView],
-  [/^\/attendance$/, attendanceView], [/^\/payments$/, paymentsView], [/^\/watch$/, watchView], [/^\/schedule$/, scheduleView], [/^\/reports$/, reportsView], [/^\/announce$/, announceView], [/^\/me(?:\/([^/]+))?$/, portalView]];
+  [/^\/attendance$/, attendanceView], [/^\/payments$/, paymentsView], [/^\/watch$/, watchView], [/^\/schedule$/, scheduleView], [/^\/reports$/, reportsView], [/^\/announce$/, announceView], [/^\/me(?:\/([^/]+)(?:\/([^/]+))?)?$/, portalView]];
 let token = 0, KEEP = false;
 /** Sahifani joyida yangilash: yuklanmoqda yo'q, yuqoriga sakramaydi (guruh ichida ishlaganda chiqib ketmaslik uchun). */
 let SY = 0;

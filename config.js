@@ -10,9 +10,10 @@ export const CONFIG = {
   supabaseUrl: 'https://gvngtrhhwjodokjftxko.supabase.co',
   supabaseAnonKey: 'sb_publishable_ZLvkVK3dQcFBb6jR2zs10A_sj5w2rWw',
 
-  // Telegram bot foydalanuvchi nomi (@ belgisiz), masalan: UsmonovGroupBot. Bo'sh bo'lsa, botga havola ko'rinmaydi.
   // Bot funksiyasi manzili (e'lon yuborish uchun)
   botFunction: 'https://gvngtrhhwjodokjftxko.supabase.co/functions/v1/quick-handler',
+
+  // Telegram bot foydalanuvchi nomi (@ belgisiz)
   botUsername: 'friendseduappbot',
 
   // Faqat DEMO rejimida (Supabase ulanmaganda) o'qituvchi paroli

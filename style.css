@@ -175,3 +175,11 @@ button[disabled]{opacity:.35;pointer-events:none}
 }
 
 .arow .seg.sub{width:100%;padding-top:8px;border-top:1px dashed var(--border)}.arow .seg.sub .stbtn{font-size:12px;padding:6px 10px}.stbtn.on.st-hy{background:rgba(52,211,153,.2);border-color:var(--ok);color:var(--ok)}.stbtn.on.st-hn{background:rgba(251,113,133,.2);border-color:var(--bad);color:var(--bad)}.flag{color:var(--bad);font-weight:800;font-size:9px;margin-left:1px}
+
+/* o'quvchi kabineti: katakchalar */
+.phero{border-radius:24px;padding:22px;margin-top:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 32%,var(--bg2)),color-mix(in srgb,var(--primary) 8%,var(--bg2)));border:1px solid var(--border)}
+.pnext{margin-top:16px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;gap:2px}.pnext span{font-size:12.5px;color:var(--muted);font-weight:600}.pnext b{font-size:26px;letter-spacing:-.03em}.pnext small{color:var(--muted)}
+.ptiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.ptile{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:20px;border:1px solid var(--border);background:var(--panel);transition:.2s;min-height:130px}.ptile:hover{background:var(--panel2);transform:translateY(-2px)}
+.ptile .pic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--panel2);margin-bottom:6px}.ptile b{font-size:17px}.ptile small{color:var(--muted);font-size:13px}
+.ptile.warn{border-color:rgba(255,170,60,.5)}.ptile.warn small{color:var(--warn)}

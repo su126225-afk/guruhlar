@@ -303,8 +303,11 @@ actions.paySave = async el => {
   const amount = Number(String($('#pAmt').value).replace(/\s/g, '')), month = $('#pMonth').value;
   if (!(amount > 0)) { $('#mErr').textContent = "Summani yozing"; return; }
   if (!/^\d{4}-\d{2}$/.test(month)) { $('#mErr').textContent = 'Oyni tanlang'; return; }
-  await store.save('payments', { student_id: el.dataset.id, month, amount: Math.round(amount), paid_on: $('#pDate').value || L.today(), method: $('#pMethod').value, note: $('#pNote').value.trim() });
+  const rec = { student_id: el.dataset.id, month, amount: Math.round(amount), paid_on: $('#pDate').value || L.today(), method: $('#pMethod').value, note: $('#pNote').value.trim() };
+  await store.save('payments', rec);
   closeModal(); invalidate(); toast("To'lov saqlandi", 'ok'); rerender();
+  // ota-onaga Telegram'da tasdiq (botga ulangan bo'lsa); xato bo'lsa to'lov saqlanganicha qoladi
+  store.notifyPaid({ student_id: rec.student_id, month: rec.month, amount: rec.amount }).then(r => { if (r?.sent) toast(`Telegramga xabar yuborildi (${r.sent})`, 'ok'); }).catch(() => {});
 };
 
 // ───────── davomat ─────────

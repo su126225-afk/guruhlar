@@ -33,6 +33,7 @@ const local = {
     LS.set('lessons', []); LS.set('attendance', []); LS.set('seeded', 1);
   },
   isAdmin: () => sessionStorage.getItem('mg_admin') === '1',
+  async announce() { throw new Error("DEMO rejimda e'lon yuborib bo'lmaydi (bot faqat Supabase bilan ishlaydi)"); },
   async login(_e, pw) { if (pw !== CONFIG.localAdminPassword) throw new Error("Parol noto'g'ri"); sessionStorage.setItem('mg_admin', '1'); },
   async logout() { sessionStorage.removeItem('mg_admin'); },
   async list(t) { return LS.get(t, []); },
@@ -96,6 +97,13 @@ async function makeCloud() {
       session = data.session;
     },
     async logout() { await sb.auth.signOut(); session = null; },
+    async announce(payload) {
+      if (!session) throw new Error('Qayta kiring');
+      const r = await fetch(CONFIG.botFunction + '?job=broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify(payload) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Yuborilmadi (HTTP ' + r.status + ')');
+      return j;
+    },
     async list(t) {
       // PostgREST sukut bo'yicha 1000 qator beradi: katta jadvallarni sahifalab olamiz
       const out = []; for (let from = 0; ; from += 1000) { const rows = await ok(sb.from(T(t)).select('*').range(from, from + 999)); out.push(...rows); if (rows.length < 1000) break; }

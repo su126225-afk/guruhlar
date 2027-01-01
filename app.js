@@ -48,7 +48,7 @@ const contactBtns = (s, text) => {
 };
 
 // ───────── navigatsiya ─────────
-const NAV = [['/', 'Bosh sahifa'], ['/groups', 'Guruhlar'], ['/students', "O'quvchilar"], ['/attendance', 'Davomat'], ['/payments', "To'lovlar"], ['/watch', 'Kuzatuv'], ['/schedule', 'Jadval'], ['/reports', 'Hisobot']];
+const NAV = [['/', 'Bosh sahifa'], ['/groups', 'Guruhlar'], ['/students', "O'quvchilar"], ['/attendance', 'Davomat'], ['/payments', "To'lovlar"], ['/watch', 'Kuzatuv'], ['/schedule', 'Jadval'], ['/reports', 'Hisobot'], ['/announce', "E'lon"]];
 function renderNav(portal, path) {
   const theme = document.documentElement.dataset.theme;
   $('#nav').innerHTML = `<div class="wrap"><a class="brand" href="${portal ? '#/me' : '#/'}"><span class="logo">${icon('group', 18)}</span><span>${esc(CONFIG.title)}</span></a>
@@ -268,7 +268,7 @@ async function studentView(id) {
       <div class="stat ${total ? 'warn' : ''}"><span>Jami qarz</span><b>${money(total)}</b><small>${monthLabel(now)}: ${money(L.monthBalance(s, g, D.payments, now).left)}</small></div>
       <div class="stat"><span>Davomat (oxirgi 30 dars)</span><b>${st.pct === null ? '—' : st.pct + '%'}</b><small>${st.p + st.l} keldi · ${st.a} kelmadi · ${st.e} sababli</small></div></div>
     <div class="panel mt"><div class="kv"><span>Telefon</span><b>${esc(s.phone) || '—'}</b></div><div class="kv"><span>Ota-ona</span><b>${esc(s.parent_phone) || '—'}</b></div><div class="kv"><span>Qo'shilgan</span><b>${fmtDate(s.joined)}</b></div>${s.note ? `<div class="kv"><span>Izoh</span><b>${esc(s.note)}</b></div>` : ''}
-      <div class="kv"><span>Kabinet kodi</span><b><code>${esc(s.code)}</code> <button class="btn sm" data-act="copy" data-t="${esc(link)}">${icon('link', 14)} Havolani nusxalash</button></b></div></div>
+      <div class="kv"><span>Kabinet kodi</span><b><code>${esc(s.code)}</code> <button class="btn sm" data-act="copy" data-t="${esc(link)}">${icon('link', 14)} Havolani nusxalash</button>${CONFIG.botUsername ? ` <button class="btn sm" data-act="copy" data-t="https://t.me/${esc(CONFIG.botUsername)}?start=${esc(s.code)}">${icon('send', 14)} Bot havolasi</button>` : ''}</b></div></div>
     <h2 class="h2 mt">Oylar bo'yicha to'lov</h2>
     <div class="tablewrap"><table><thead><tr><th>Oy</th><th class="r">Kerak</th><th class="r">To'langan</th><th class="r">Qolgan</th><th></th></tr></thead><tbody>
     ${months.map(m => { const b = L.monthBalance(s, g, D.payments, m); return `<tr><td>${monthLabel(m)}</td><td class="r">${money(b.due)}</td><td class="r">${money(b.paid)}</td><td class="r ${b.left ? 'bad-t' : ''}">${b.left ? money(b.left) : '—'}</td><td class="r">${payBadge(b.status)} ${b.left ? `<button class="btn sm" data-act="payAdd" data-id="${s.id}" data-m="${m}">+</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
@@ -632,9 +632,40 @@ function pdfStudent(s, mk) {
 actions.pdfGroup = async el => { await load(); const g = D.groups.find(x => x.id === (el.dataset.id || ST.rg)) || D.groups.find(x => x.active) || D.groups[0]; if (g) pdfGroup(g, mkNow()); };
 actions.pdfStudent = async el => { await load(); const s = D.students.find(x => x.id === el.dataset.id); if (s) pdfStudent(s, mkNow()); };
 
+
+// ───────── e'lon (Telegram botga ulangan hammaga xabar) ─────────
+async function announceView() {
+  await load();
+  root().innerHTML = `<div class="wrap page">${head("E'lon yuborish", '<span class="muted">Telegram botga ulangan ota-ona va o\'quvchilarga</span>')}
+    <div class="panel" style="max-width:640px">
+      <label class="lbl">Kimga</label>
+      <select class="sel" id="anTo" data-in="anTo"><option value="all">Botga ulangan hammaga</option><option value="group">Bitta guruhga</option><option value="debt">Shu oy qarzdorlarga</option></select>
+      <div id="anGroupBox" style="display:none"><label class="lbl">Guruh</label><select class="sel" id="anGroup">${D.groups.filter(g => g.active).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></div>
+      <label class="lbl">Xabar matni</label>
+      <textarea class="inp" id="anText" rows="6" maxlength="3500" placeholder="Masalan: Hurmatli ota-onalar! Ertaga dars soat 16:00 da boshlanadi."></textarea>
+      <small class="muted">Xabar «📢 E'lon» sarlavhasi bilan ketadi. Bir ota-onaga (bir nechta farzandi bo'lsa ham) bitta xabar boradi.</small>
+      <div class="err" id="anErr"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="anBtn" data-act="anSend">${icon('send', 15)} Yuborish</button></div>
+    </div></div>`;
+}
+inputs.anTo = el => { $('#anGroupBox').style.display = el.value === 'group' ? '' : 'none'; };
+actions.anSend = async el => {
+  const text = $('#anText').value.trim(), to = $('#anTo').value, err = $('#anErr'); err.textContent = '';
+  if (text.length < 3) { err.textContent = 'Xabar matnini yozing'; return; }
+  const label = { all: 'botga ulangan hammaga', group: 'tanlangan guruhga', debt: 'shu oy qarzdorlarga' }[to];
+  if (!(await confirmBox("E'lonni yuborish", `Xabar ${label} yuboriladi. Qaytarib bo'lmaydi. Yuboraymi?`, 'Yuborish'))) return;
+  el.disabled = true;
+  try {
+    const r = await store.announce({ text, to, group_id: to === 'group' ? $('#anGroup').value : undefined, month: curMonth() });
+    toast(`Yuborildi: ${r.sent} ta${r.failed ? `, yetmadi: ${r.failed}` : ''}${r.total === 0 ? ' (hech kim botga ulanmagan)' : ''}`, r.sent ? 'ok' : 'bad');
+    if (r.sent) $('#anText').value = '';
+  } catch (e) { err.textContent = e.message; }
+  el.disabled = false;
+};
+
 // ───────── router ─────────
 const ROUTES = [[/^\/?$/, dashboard], [/^\/groups$/, groupsView], [/^\/groups\/([^/]+)$/, groupView], [/^\/students$/, studentsView], [/^\/students\/([^/]+)$/, studentView],
-  [/^\/attendance$/, attendanceView], [/^\/payments$/, paymentsView], [/^\/watch$/, watchView], [/^\/schedule$/, scheduleView], [/^\/reports$/, reportsView], [/^\/me(?:\/([^/]+))?$/, portalView]];
+  [/^\/attendance$/, attendanceView], [/^\/payments$/, paymentsView], [/^\/watch$/, watchView], [/^\/schedule$/, scheduleView], [/^\/reports$/, reportsView], [/^\/announce$/, announceView], [/^\/me(?:\/([^/]+))?$/, portalView]];
 let token = 0, KEEP = false;
 /** Sahifani joyida yangilash: yuklanmoqda yo'q, yuqoriga sakramaydi (guruh ichida ishlaganda chiqib ketmaslik uchun). */
 let SY = 0;

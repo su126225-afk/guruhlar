@@ -131,7 +131,7 @@ async function groupsView() {
     }).join('') || '<div class="empty">Hali guruh yo\'q. «Yangi guruh» tugmasini bosing.</div>'}</div></div>`;
 }
 actions.groupEdit = async el => {
-  GF = []; await load(); const g = D.groups.find(x => x.id === el?.dataset?.id) || { name: '', price: '', days: [1, 3, 5], time: '18:00', pay_day: 5, note: '', active: true };
+  GF = []; await load(); const g = D.groups.find(x => x.id === el?.dataset?.id) || { name: '', price: '', days: [1, 3, 5], time: '18:00', pay_day: 15, note: '', active: true };
   modal(`<h2>${g.id ? 'Guruhni tahrirlash' : 'Yangi guruh'}</h2>
     <label class="lbl">Guruh nomi</label><input class="inp" id="gName" value="${esc(g.name)}" placeholder="Masalan: IELTS 6.5 (kechki)">
     <div class="two"><div><label class="lbl">Oylik narx (so'm)</label><input class="inp" id="gPrice" inputmode="numeric" value="${g.price}" placeholder="600000"></div>
@@ -183,7 +183,7 @@ async function groupView(id) {
   const gPrev = gdays.filter(x => x < gd).pop(), gNext = gdays.find(x => x > gd);
   root().innerHTML = `<div class="wrap page"><a class="btn sm" href="#/groups">← Guruhlar</a>
     ${head(esc(g.name), `<button class="btn" data-act="groupEdit" data-id="${g.id}">${icon('edit', 15)} Tahrirlash</button><button class="btn primary" data-act="studentEdit" data-g="${g.id}">${icon('plus', 15)} O'quvchi qo'shish</button>`)}
-    <p class="muted">${dayNames(g.days)} ${g.time ? '· ' + esc(g.time) : ''} · ${money(g.price)} / oy · to'lov muddati: har oyning ${g.pay_day}-kuni</p>
+    <p class="muted">${dayNames(g.days)} ${g.time ? '· ' + esc(g.time) : ''} · ${money(g.price)} / oy · to'lov muddati: har oyning ${g.pay_day}-sanasigacha</p>
     <div class="row between wrapx mt"><h2 class="h2">O'quvchilar (${sts.length}) · to'lov</h2>${monthPicker(mk)}</div>
     <div class="tablewrap"><table><thead><tr><th>Ism</th><th>Telefon</th><th>${monthLabel(mk)}</th><th class="r">Qolgan</th><th></th></tr></thead><tbody>
     ${sts.map(s => { const b = L.monthBalance(s, g, D.payments, mk); return `<tr class="${s.active ? '' : 'off'}"><td><a href="#/students/${s.id}"><b>${esc(s.name)}</b></a> ${s.active ? (L.isFrozen(s) ? badge('Muzlatilgan', 'draft') : '') : badge('Faol emas')}</td><td class="muted">${esc(phoneOf(s))}</td><td>${payBadge(b.status)}</td><td class="r">${b.left ? money(b.left) : '—'}</td><td class="r"><button class="btn sm" data-act="payAdd" data-id="${s.id}" data-m="${mk}">${icon('money', 14)}</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Bu guruhda hali o\'quvchi yo\'q.</td></tr>'}</tbody></table></div>
@@ -463,7 +463,7 @@ async function portalView(codeParam, sec) {
   const top = `<div class="row between wrapx ph"><div><h1 class="ptitle" style="font-size:28px">${esc(s.name)} ${L.isFrozen(s) ? badge('Muzlatilgan', 'draft') : ''}</h1><p class="muted">${g ? esc(g.name) : 'Guruhsiz'}</p></div><button class="btn sm" data-act="portalOut">Chiqish</button></div>`;
   if (sec === 'pay') {
     root().innerHTML = `<div class="wrap page">${back}${top}
-      <div class="stats"><div class="stat ${bal.left ? 'warn' : ''}"><span>${monthLabel(now)} to'lov</span><b>${bal.status === 'paid' ? "To'langan ✓" : money(bal.left)}</b><small>${bal.status === 'paid' ? '' : `to'lash kerak${g ? ` · muddat: har oyning ${g.pay_day}-kuni` : ''}`}</small></div>
+      <div class="stats"><div class="stat ${bal.left ? 'warn' : ''}"><span>${monthLabel(now)} to'lov</span><b>${bal.status === 'paid' ? "To'langan ✓" : money(bal.left)}</b><small>${bal.status === 'paid' ? '' : `to'lash kerak${g ? ` · muddat: har oyning ${g.pay_day}-sanasigacha` : ''}`}</small></div>
         <div class="stat ${debt ? 'warn' : ''}"><span>Jami qarz</span><b>${money(debt)}</b></div></div>
       <h2 class="h2 mt">Oylar bo'yicha to'lov</h2>
       <div class="tablewrap"><table><thead><tr><th>Oy</th><th class="r">Kerak</th><th class="r">To'langan</th><th class="r">Qolgan</th><th>Holat</th></tr></thead><tbody>
@@ -600,7 +600,7 @@ actions.impGo = async el => {
   try {
     for (const g of todo) {
       let grp = D.groups.find(x => x.name.toLowerCase() === g.name.trim().toLowerCase());
-      if (!grp) { grp = await store.save('groups', { name: g.name.trim(), price: Math.max(0, Number(String(g.price).replace(/\s/g, '')) || 0), days: [], time: '', pay_day: 5, note: '', active: true }); D.groups.push(grp); groups++; }
+      if (!grp) { grp = await store.save('groups', { name: g.name.trim(), price: Math.max(0, Number(String(g.price).replace(/\s/g, '')) || 0), days: [], time: '', pay_day: 15, note: '', active: true }); D.groups.push(grp); groups++; }
       const r = await makeStudents(grp, g.students); added += r.added; skipped += r.skipped; await load(true);
     }
     closeModal(); invalidate(); toast(`${added} ta o'quvchi qo'shildi${groups ? `, ${groups} ta yangi guruh` : ''}${skipped ? `, ${skipped} ta takror o'tkazildi` : ''}`, 'ok'); go('#/students'); render();

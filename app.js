@@ -450,7 +450,7 @@ async function portalView(codeParam, sec) {
   const att = (r.attendance || []).slice().sort((a, b) => b.day.localeCompare(a.day)), st = L.attStats(att.slice(0, 30));
   const bal = L.monthBalance(s, g, pays, now), debt = L.totalDebt(s, g, pays, now), months = L.monthsBetween(L.monthOf(s.joined), now).reverse().slice(0, 12);
   const cancelled = new Set((r.lessons || []).filter(l => l.cancelled).map(l => l.day));
-  const tgUrl = 'https://t.me/' + String(CONFIG.telegram || '').replace(/^@/, ''), ph = digits(CONFIG.phone);
+  const tgUrl = 'https://t.me/' + String(CONFIG.telegram || '').replace(/^@/, '');
   // keyingi dars: bugundan boshlab 21 kun ichida, bekor qilinmagan birinchi dars kuni
   const td = L.today(), upcoming = g ? L.lessonDays(g, td, L.ymd(new Date(L.parseYmd(td).getTime() + 35 * 864e5))) : [];
   const lessonInfo = new Map((r.lessons || []).map(l => [l.day, l]));
@@ -486,7 +486,7 @@ async function portalView(codeParam, sec) {
     root().innerHTML = `<div class="wrap page">${back}${top}
       <div class="panel" style="max-width:520px"><h2 class="h2">O'qituvchi bilan bog'lanish</h2><p class="muted">${esc(CONFIG.teacher)}</p>
         <div class="ctas" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:12px"><a class="btn primary" href="${esc(tgUrl)}" target="_blank" rel="noopener">${icon('send', 16)} Telegram ${esc(CONFIG.telegram)}</a>
-        ${ph ? `<a class="btn" href="tel:${esc(ph)}">${icon('phone', 16)} ${esc(CONFIG.phone)}</a>` : ''}</div></div></div>`;
+        ${[CONFIG.phone, CONFIG.phone2].filter(Boolean).map(p => `<a class="btn" href="tel:${esc(digits(p))}">${icon('phone', 16)} ${esc(p)}</a>`).join('')}</div></div></div>`;
     return;
   }
   const tile = (h, ic, t, sub, cls = '') => `<a class="ptile ${cls}" href="#/me/${code}/${h}"><span class="pic">${icon(ic, 22)}</span><b>${t}</b><small>${sub}</small></a>`;

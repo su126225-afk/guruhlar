@@ -3,8 +3,9 @@ export const CONFIG = {
   brand: 'English with Usmonov',
   title: 'Guruh boshqaruvi',
   teacher: 'Sardor Usmonov',
-  telegram: '@EnglishwithUsmonov',
+  telegram: '@SARDORUSMONOV',
   phone: '+998 90 897 97 72',
+  phone2: '+998 94 325 73 77',
 
   // Hozirgi test saytingiz bilan BIR XIL Supabase loyihasi (kalit ommaviy "publishable" kalit, xavfsiz).
   supabaseUrl: 'https://gvngtrhhwjodokjftxko.supabase.co',

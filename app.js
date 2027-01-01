@@ -189,9 +189,9 @@ async function groupView(id) {
     ${sts.map(s => { const b = L.monthBalance(s, g, D.payments, mk); return `<tr class="${s.active ? '' : 'off'}"><td><a href="#/students/${s.id}"><b>${esc(s.name)}</b></a> ${s.active ? (L.isFrozen(s) ? badge('Muzlatilgan', 'draft') : '') : badge('Faol emas')}</td><td class="muted">${esc(phoneOf(s))}</td><td>${payBadge(b.status)}</td><td class="r">${b.left ? money(b.left) : '—'}</td><td class="r"><button class="btn sm" data-act="payAdd" data-id="${s.id}" data-m="${mk}">${icon('money', 14)}</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Bu guruhda hali o\'quvchi yo\'q.</td></tr>'}</tbody></table></div>
     <h2 class="h2 mt">Davomat belgilash</h2>
     <div class="filters"><button class="icon-btn" ${gPrev ? `data-act="gvDay" data-d="${gPrev}"` : 'disabled'} title="Oldingi dars">${icon('left', 16)}</button>
-      <input class="inp" id="gvD" type="date" data-in="gvDate" value="${gd}" style="max-width:180px">
+      <select class="sel" id="gvD" data-in="gvDate" style="max-width:220px">${[...new Set([...gdays, gd])].sort().map(x => `<option value="${x}" ${x === gd ? 'selected' : ''}>${L.WD[L.parseYmd(x).getDay()]}, ${fmtDate(x)}</option>`).join('')}</select>
       <button class="icon-btn" ${gNext ? `data-act="gvDay" data-d="${gNext}"` : 'disabled'} title="Keyingi dars">${icon('right', 16)}</button>
-      <button class="btn sm" data-act="gvDay" data-d="${L.today()}">Bugun</button><span class="muted">${L.WD[L.parseYmd(gd).getDay()]}</span></div>
+      <button class="btn sm" data-act="gvDay" data-d="${L.today()}">Bugun</button></div>
     <div id="attBody">${attBody(g, gd)}</div>
     <div class="row between wrapx mt"><h2 class="h2">Davomat jadvali · ${monthLabel(mk)}</h2><button class="btn sm" data-act="pdfGroup" data-id="${g.id}">${icon('download', 14)} PDF</button></div>
     <div id="gvGrid">${gridHtml(grid)}</div></div>`;
